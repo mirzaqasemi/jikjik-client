@@ -9,6 +9,7 @@ export default defineConfig({
     host: true,
     watch: {
       usePolling: true,
+      ignored: ['**/.matrix/**', '**/.impeccable/**', '**/.pnpm-store/**', '**/landing/**'],
     },
   },
   resolve: {
@@ -19,6 +20,7 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
+    entries: ['index.html'],
     include: ['react', 'react-dom', 'scheduler', 'tslib'],
     rolldownOptions: {
       resolve: {

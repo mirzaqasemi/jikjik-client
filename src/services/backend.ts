@@ -2,6 +2,7 @@ import {
     ClientEvent,
     createClient,
     EventType,
+    EventStatus,
     type MatrixClient,
     MatrixEvent,
     MsgType,
@@ -435,6 +436,9 @@ export async function setGroupAvatar(chatId: string, avatarUrl: string): Promise
 }
 
 function messageFromEvent(event: MatrixEvent, roomUsers: User[]): Message | null {
+    // The app owns optimistic sending/retry state. SDK local echoes must not be
+    // reconciled as confirmed messages before the homeserver echoes them back.
+    if (event.status != null) return null;
     const content = event.getContent();
     if (event.getType() !== TEXT_MESSAGE_EVENT_TYPE || content.msgtype !== MsgType.Text || !content.body) {
         return null;
@@ -600,9 +604,14 @@ async function getSdkRoomOrInitialSync(roomId: string, directRooms?: DirectRooms
         withPresenceForUsers(chat.users),
     ]);
 
+    const isDm = isDirectRoom(client, roomId, resolvedDirectRooms);
+    const peer = isDm ? users.find(user => user.userId !== client.getUserId()
+        && ["join", "invite"].includes(user.membership || "")) : undefined;
+
     return {
         ...chat,
-        isDm: isDirectRoom(client, roomId, resolvedDirectRooms),
+        avatarUrl: chat.avatarUrl || peer?.avatarUri || undefined,
+        isDm,
         isPublic,
         users,
     };
@@ -916,7 +925,14 @@ export async function sendMessage(req: {
     transactionId?: string;
 }): Promise<void> {
     const transactionId = req.transactionId || crypto.randomUUID();
-    await getClient().sendTextMessage(req.chat.id, req.content, transactionId);
+    const client = getClient();
+    const room = client.getRoom(req.chat.id);
+    const pending = room?.getLiveTimeline().getEvents().find(event => event.getTxnId() === transactionId && event.status != null);
+    if (room && pending?.status === EventStatus.NOT_SENT) {
+        await client.resendEvent(pending, room);
+        return;
+    }
+    await client.sendTextMessage(req.chat.id, req.content, transactionId);
 }
 
 export async function searchContacts(query: string, limit: number = 20): Promise<User[]> {
