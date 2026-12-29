@@ -1,5 +1,9 @@
 # JikJik
 
+## Project showcase
+
+The standalone bilingual React landing page lives in [landing/](landing/README.md). It introduces the app with real screenshots and explains the frontend work by Diana Qasemian. Run `pnpm landing:dev` from the repository root, or see the landing README for the independent build and GitHub Pages deployment instructions.
+
 JikJik is a responsive web chat client built with React and TypeScript. It connects directly to a Matrix homeserver for authentication, live conversations, profiles, and room management. Docker scripts in this repository run Synapse locally; there is no separate application API server.
 
 The package and HTML title still use the earlier name `chelcheleh`.

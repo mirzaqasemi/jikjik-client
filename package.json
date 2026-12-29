@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "landing:dev": "vite --config landing/vite.config.ts --configLoader runner",
+    "landing:build": "node landing/check-assets.mjs && tsc -p landing/tsconfig.json && vite build --config landing/vite.config.ts --configLoader runner",
+    "landing:preview": "vite preview --config landing/vite.config.ts --configLoader runner",
+    "landing:lint": "eslint landing/src landing/vite.config.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
